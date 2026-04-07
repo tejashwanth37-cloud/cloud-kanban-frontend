@@ -1,0 +1,4 @@
+body { font-family: Arial; }
+.board { display: flex; gap: 20px; }
+.column { width: 200px; min-height: 300px; border: 1px solid #333; padding: 10px; }
+.task { background: #eee; margin: 5px; padding: 10px; cursor: grab; }
