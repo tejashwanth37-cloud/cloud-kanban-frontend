@@ -1,49 +1,77 @@
-function enableDrag(task) {
-  task.draggable = true;
-  task.addEventListener('dragstart', e => {
-    e.dataTransfer.setData('text', task.id);
-  });
-}
+const API = "http://43.204.23.39:5000";;
 
-function addTask() {
-  const input = document.getElementById('newTask');
-  if (input.value.trim() === '') return;
-  const id = 'task-' + Date.now();
-  const task = document.createElement('div');
-  task.id = id;
-  task.className = 'task';
-  task.textContent = input.value;
-  enableDrag(task);
-  document.getElementById('todo').appendChild(task);
-  input.value = '';
+function createTaskElement(task) {
+    const div = document.createElement("div");
+    div.className = "task";
+    div.id = task.taskId;
+    div.innerText = task.text;
+    div.draggable = true;
 
-  // Call backend API to save task
-  fetch('http://your-ec2-backend/add', {
-    method: 'POST',
-    headers: {'Content-Type':'application/json'},
-    body: JSON.stringify({taskId: id, text: task.textContent, status: 'todo'})
-  });
-}
-
-document.querySelectorAll('.column').forEach(col => {
-  col.addEventListener('dragover', e => e.preventDefault());
-  col.addEventListener('drop', e => {
-    const id = e.dataTransfer.getData('text');
-    col.appendChild(document.getElementById(id));
-    fetch('http://your-ec2-backend/update', {
-      method: 'POST',
-      headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({taskId: id, status: col.id})
+    div.addEventListener("dragstart", e => {
+        e.dataTransfer.setData("id", div.id);
     });
-  });
+
+    return div;
+}
+
+async function loadTasks() {
+    const res = await fetch(`${API}/tasks`);
+    const tasks = await res.json();
+
+    tasks.forEach(task => {
+        const column = document.getElementById(task.status);
+        column.appendChild(createTaskElement(task));
+    });
+}
+
+async function addTask() {
+    const input = document.getElementById("taskInput");
+
+    const task = {
+        taskId: Date.now().toString(),
+        text: input.value,
+        status: "todo"
+    };
+
+    await fetch(`${API}/add`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(task)
+    });
+
+    document.getElementById("todo")
+        .appendChild(createTaskElement(task));
+
+    input.value = "";
+}
+
+document.querySelectorAll(".column").forEach(column => {
+
+    column.addEventListener("dragover", e => e.preventDefault());
+
+    column.addEventListener("drop", async e => {
+
+        const id = e.dataTransfer.getData("id");
+
+        const task = document.getElementById(id);
+
+        column.appendChild(task);
+
+        await fetch(`${API}/update`, {
+
+            method: "POST",
+
+            headers: { "Content-Type": "application/json" },
+
+            body: JSON.stringify({
+                taskId: id,
+                status: column.id
+            })
+
+        });
+
+    });
+
 });
 
-// Example starter tasks
-['Learn AWS EC2','Build a VPC','Set up Vercel'].forEach((text,i)=>{
-  const task = document.createElement('div');
-  task.id = 'task'+i;
-  task.className = 'task';
-  task.textContent = text;
-  enableDrag(task);
-  document.getElementById(i===0?'todo':i===1?'inprogress':'done').appendChild(task);
-});
+loadTasks();
